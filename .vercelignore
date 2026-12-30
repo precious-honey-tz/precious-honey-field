@@ -1,0 +1,5 @@
+test/
+supabase/
+build.py
+README.md
+.gitignore
