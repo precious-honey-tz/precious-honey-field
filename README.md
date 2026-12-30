@@ -24,12 +24,13 @@ All app data is in one table, `public.store` (`collection`, `id`, `data` jsonb),
 Every insert, update and delete is copied to `public.store_log` with the user and time.
 Who can read or write each collection is in `public.col_rules`.
 
-## Making the owner admin
+## Admins
 
-After the owner signs up and confirms the email, run once in the Supabase SQL editor:
+`info@precioushoney.co.tz` becomes admin when it signs up (table `private.admin_invites`).
+To make another person admin later, in the Supabase SQL editor:
 
 ```sql
-update public.members set is_admin = true where email = 'OWNER EMAIL';
+update public.members set is_admin = true where email = 'their@email';
 ```
 
 ## Supabase settings to check
