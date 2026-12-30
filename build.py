@@ -1,0 +1,12 @@
+"""Build the Vercel site from the app built in ph1 (out.html).
+Adds the Supabase client, public config and the adapter before the app script."""
+import sys, re
+src = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/ph1/out.html'
+s = open(src, encoding='utf-8').read()
+inject = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>\n'
+          '<script src="/config.js"></script>\n<script src="/shim.js"></script>\n')
+assert s.count('<script>') == 1
+s = s.replace('<script>', inject + '<script>', 1)
+s = re.sub(r'<meta name="claude:[^"]+" content="[^"]*">\n?', '', s)
+open('index.html', 'w', encoding='utf-8').write(s)
+print('index.html', len(s))

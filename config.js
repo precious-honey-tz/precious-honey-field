@@ -1,0 +1,5 @@
+// Public settings. The publishable key is safe in the browser: Supabase row-level security decides who can read or write.
+window.PH_CONFIG = {
+  supabaseUrl: 'https://gqpvxpfaiaznderxjokz.supabase.co',
+  supabaseKey: 'sb_publishable_7Z1bLa2Ga2Ww3Cm9FGHfdw_gufzgMHo'
+};
