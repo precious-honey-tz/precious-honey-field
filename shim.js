@@ -206,6 +206,15 @@
     if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (_) {} throw new Error(m); }
     return data;
   };
+  /* ---------- farmer ID cards (tables farmer_cards and card_scans, functions in the database) ---------- */
+  const one = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw new Error(error.message || 'rpc'); return data; };
+  window.phCards = {
+    verify: async (token, method) => { const d = await one('verify_card', { p_token: String(token || ''), p_method: method === 'typed' ? 'typed' : 'qr' }); return (d && d[0]) || null; },
+    issue: async fid => { const d = await one('issue_card', { p_farmer_id: fid }); return (d && d[0]) || null; },
+    status: async () => (await one('card_status', {})) || [],
+    numbers: async ids => { const { data, error } = await sb.from('farmer_cards').select('farmer_id,card_no,version,issued_at').in('farmer_id', ids); if (error) throw new Error(error.message); return data || []; },
+    markPrinted: async ids => one('mark_cards_printed', { p_ids: ids })
+  };
   window.phChangePassword = async pw => { const { error } = await sb.auth.updateUser({ password: pw, data: { must_change: false } }); if (error) throw error; };
   window.phSignOut = async () => { await sb.auth.signOut(); location.reload(); };
   window.phSession = () => session;

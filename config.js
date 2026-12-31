@@ -5,3 +5,5 @@ window.PH_CONFIG = {
 };
 // New navigation and user menu (ui.js) replaces the old floating sign-out button.
 window.PH_UI = true;
+// Farmer ID cards: scan at weighing, photo check, payment holds.
+window.PH_CARDS = true;

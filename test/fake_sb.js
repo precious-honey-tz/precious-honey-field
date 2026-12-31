@@ -8,6 +8,7 @@
   function q(table) {
     const st = { table, f: [], ord: null, rng: null, ins: null, lim: null };
     const run = async () => {
+      if (table === 'farmer_cards') { const C = window.__cards || {}; const ids = (st.f.find(x => x[2] === 'in') || [, Object.keys(C)])[1]; return { data: ids.filter(i => C[i]).map(i => ({ farmer_id: i, ...C[i] })), error: null }; }
       if (table === 'members') {
         let d = members.filter(m => st.f.every(([k, v, op]) => op === 'in' ? v.includes(m[k]) : op === 'or' ? (m.name + m.email).toLowerCase().includes(v) : m[k] === v));
         if (st.single) return { data: d[0] || null, error: null };
@@ -37,7 +38,13 @@
   window.__invokes = [];
   window.supabase = { createClient: () => ({
     from: q,
-    async rpc(fn, a) { const k = a.p_collection + '/' + a.p_id; if (!rows.has(k)) return { data: false, error: null };
+    async rpc(fn, a) {
+      const C = window.__cards = window.__cards || {};
+      if (fn === 'issue_card') { const n = 'C' + Math.random().toString(36).slice(2, 13).toUpperCase(); const o = C[a.p_farmer_id]; C[a.p_farmer_id] = { card_no: n, version: o ? o.version + 1 : 1, issued_at: new Date().toISOString(), printed_at: null }; return { data: [{ card_no: n, version: C[a.p_farmer_id].version }], error: null }; }
+      if (fn === 'verify_card') { const t = String(a.p_token).replace(/^PHC1:/i, '').toUpperCase(); (window.__scans = window.__scans || []).push(a); const e = Object.entries(C).find(([, v]) => v.card_no === t); return { data: e ? [{ farmer_id: e[0], version: e[1].version }] : [], error: null }; }
+      if (fn === 'card_status') return { data: Object.entries(C).map(([k, v]) => ({ farmer_id: k, version: v.version, issued_at: v.issued_at, printed_at: v.printed_at })), error: null };
+      if (fn === 'mark_cards_printed') { a.p_ids.forEach(i => { if (C[i]) C[i].printed_at = new Date().toISOString(); }); return { data: null, error: null }; }
+      const k = a.p_collection + '/' + a.p_id; if (!rows.has(k)) return { data: false, error: null };
       const r = rows.get(k); r.data = { ...r.data, ...a.p_patch }; window.__sbWrites++; fire('UPDATE', r); return { data: true, error: null }; },
     functions: { async invoke(fn, { body }) { window.__invokes.push({ fn, body });
       if (body.action === 'list') return { data: { users: members.map(m => ({ ...m, role: '', last_sign_in_at: null, must_change: false })) }, error: null };
