@@ -137,7 +137,7 @@
     async update(d) {
       const { data, error } = await sb.rpc('store_merge', { p_collection: name, p_id: id, p_patch: clone(d) });
       if (error) throw mapErr(error); if (!data) throw err('not_found');
-      const c = caches[name]; if (c && c.map && c.map.has(id)) local(name, id, { ...c.map.get(id), ...clone(d) });
+      const c = caches[name]; if (c && c.map) local(name, id, { ...(c.map.get(id) || {}), ...clone(d) });
     },
     async delete() { const { error } = await sb.from('store').delete().eq('collection', name).eq('id', id); if (error) throw mapErr(error); local(name, id, undefined); },
     async get() { const { data, error } = await sb.from('store').select('data').eq('collection', name).eq('id', id).maybeSingle(); if (error) throw mapErr(error);
