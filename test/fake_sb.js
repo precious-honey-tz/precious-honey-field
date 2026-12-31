@@ -33,11 +33,17 @@
     };
     return api;
   }
-  const sess = { user: { id: members[0].user_id, email: members[0].email } };
+  const sess = { user: { id: members[0].user_id, email: members[0].email, user_metadata: { name: 'Owner Mkuu', must_change: !!window.__mustChange } } };
+  window.__invokes = [];
   window.supabase = { createClient: () => ({
     from: q,
     async rpc(fn, a) { const k = a.p_collection + '/' + a.p_id; if (!rows.has(k)) return { data: false, error: null };
       const r = rows.get(k); r.data = { ...r.data, ...a.p_patch }; window.__sbWrites++; fire('UPDATE', r); return { data: true, error: null }; },
+    functions: { async invoke(fn, { body }) { window.__invokes.push({ fn, body });
+      if (body.action === 'list') return { data: { users: members.map(m => ({ ...m, role: '', last_sign_in_at: null, must_change: false })) }, error: null };
+      if (body.action === 'create') { if (members.some(m => m.email === body.email)) return { data: null, error: { message: 'non-2xx', context: { json: async () => ({ error: 'Barua pepe hii tayari ina akaunti.' }) } } };
+        members.push({ user_id: 'u' + members.length, email: body.email, name: body.name, is_admin: !!body.admin }); return { data: { ok: true }, error: null }; }
+      return { data: { ok: true }, error: null }; } },
     channel() { const ch = { on(_e, _f, cb) { listeners.push(cb); return ch; }, subscribe(cb) { setTimeout(() => cb && cb('SUBSCRIBED'), 20); return ch; } }; return ch; },
     auth: {
       _s: window.__signedIn === false ? null : sess, _cbs: [],
@@ -45,7 +51,7 @@
       onAuthStateChange(cb) { this._cbs.push(cb); },
       async signInWithPassword({ email, password }) { if (password !== 'correct-horse') return { error: { message: 'Invalid login credentials' } }; this._s = sess; this._cbs.forEach(c => c('SIGNED_IN', sess)); return { error: null }; },
       async signUp() { return { data: { session: null }, error: null }; },
-      async signOut() { this._s = null; }, async resetPasswordForEmail() { return { error: null }; }, async updateUser() { return { error: null }; }
+      async signOut() { this._s = null; }, async resetPasswordForEmail() { return { error: null }; }, async updateUser(a) { window.__updated = a; if (this._s) this._s.user.user_metadata = { ...this._s.user.user_metadata, ...(a.data || {}) }; window.__mustChange = false; return { error: null }; }
     }
   }) };
 })();

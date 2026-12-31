@@ -8,5 +8,9 @@ inject = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dis
 assert s.count('<script>') == 1
 s = s.replace('<script>', inject + '<script>', 1)
 s = re.sub(r'<meta name="claude:[^"]+" content="[^"]*">\n?', '', s)
+# first </head> is the page's own; later ones live inside print templates in the app script
+i = s.rfind('</body>')
+# the app keeps <style> blocks inside <body>; load ours after them so it wins ties
+s = s[:i] + '<link rel="stylesheet" href="/ui.css">\n<script src="/ui.js"></script>\n' + s[i:]
 open('index.html', 'w', encoding='utf-8').write(s)
 print('index.html', len(s))

@@ -28,13 +28,15 @@
 #ph-auth .lnk{background:none;color:#1f3a2c;text-decoration:underline;padding:4px;font-weight:400}
 #ph-auth .msg{font-size:14px;min-height:18px}#ph-auth .bad{color:#b42318}
 #ph-out{position:fixed;right:10px;bottom:10px;z-index:9999;font:13px system-ui;background:#fff;border:1px solid #d9c9a3;border-radius:8px;padding:6px 10px;cursor:pointer}`;
+  let mustChange = false;
+  const needsChange = s => !!(s && s.user && s.user.user_metadata && s.user.user_metadata.must_change);
   function screen(mode) {
     let box = document.getElementById('ph-auth');
     if (!box) { box = document.createElement('div'); box.id = 'ph-auth'; document.body.appendChild(box); }
     const up = mode === 'up', reset = mode === 'reset', newpw = mode === 'newpw';
     box.innerHTML = `<form autocomplete="on">
       <h1>Precious Honey Field</h1>
-      <p>${newpw ? 'Weka nenosiri jipya' : reset ? 'Tutakutumia kiungo cha kubadilisha nenosiri' : up ? 'Fungua akaunti. Admin atakupa nafasi yako.' : 'Ingia kwa barua pepe na nenosiri'}</p>
+      <p>${newpw ? (mustChange ? 'Karibu. Admin amekupa nenosiri la muda. Weka nenosiri lako jipya ili uendelee.' : 'Weka nenosiri jipya') : reset ? 'Tutakutumia kiungo cha kubadilisha nenosiri' : up ? 'Fungua akaunti. Admin atakupa nafasi yako.' : 'Ingia kwa barua pepe na nenosiri'}</p>
       ${up ? '<input name="name" placeholder="Jina kamili" required>' : ''}
       ${newpw ? '' : '<input name="email" type="email" placeholder="Barua pepe" autocomplete="email" required>'}
       ${reset ? '' : `<input name="pw" type="password" placeholder="Nenosiri (herufi 8 au zaidi)" minlength="8" autocomplete="${up || newpw ? 'new-password' : 'current-password'}" required>`}
@@ -49,7 +51,7 @@
     f.addEventListener('submit', async e => {
       e.preventDefault(); const E = f.elements; say('Subiri...');
       try {
-        if (newpw) { const { error } = await sb.auth.updateUser({ password: E.pw.value }); if (error) throw error; history.replaceState(null, '', location.pathname); say('Nenosiri limebadilishwa.'); setTimeout(() => location.reload(), 800); return; }
+        if (newpw) { const { error } = await sb.auth.updateUser({ password: E.pw.value, data: { must_change: false } }); if (error) throw error; history.replaceState(null, '', location.pathname); say('Nenosiri limebadilishwa.'); setTimeout(() => location.reload(), 800); return; }
         if (reset) { const { error } = await sb.auth.resetPasswordForEmail(E.email.value.trim(), { redirectTo: location.origin + location.pathname }); if (error) throw error; say('Angalia barua pepe yako.'); return; }
         if (up) {
           const { data, error } = await sb.auth.signUp({ email: E.email.value.trim(), password: E.pw.value, options: { data: { name: E.name.value.trim() }, emailRedirectTo: location.origin + location.pathname } });
@@ -65,7 +67,7 @@
   }
   function done(s) {
     session = s; const box = document.getElementById('ph-auth'); if (box) box.remove();
-    if (!document.getElementById('ph-out')) {
+    if (!document.getElementById('ph-out') && !window.PH_UI) {
       const b = document.createElement('button'); b.id = 'ph-out'; b.type = 'button'; b.textContent = 'Toka (' + (s.user.email || '') + ')';
       b.addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); }); document.body.appendChild(b);
     }
@@ -75,10 +77,11 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     sb.auth.onAuthStateChange((ev, s) => {
       if (ev === 'PASSWORD_RECOVERY') { screen('newpw'); return; }
+      if (s && !session && needsChange(s)) { mustChange = true; screen('newpw'); return; }
       if (s && !session) done(s);
       if (!s && session) location.reload();
     });
-    sb.auth.getSession().then(({ data }) => { if (data.session) { if (!/type=recovery/.test(location.hash)) done(data.session); } else screen('in'); });
+    sb.auth.getSession().then(({ data }) => { if (data.session) { if (needsChange(data.session)) { mustChange = true; screen('newpw'); } else if (!/type=recovery/.test(location.hash)) done(data.session); } else screen('in'); });
   };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
@@ -196,6 +199,16 @@
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
   };
+
+  /* ---------- admin user management (Edge Function admin-users) ---------- */
+  window.phAdmin = async body => {
+    const { data, error } = await sb.functions.invoke('admin-users', { body });
+    if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (_) {} throw new Error(m); }
+    return data;
+  };
+  window.phChangePassword = async pw => { const { error } = await sb.auth.updateUser({ password: pw, data: { must_change: false } }); if (error) throw error; };
+  window.phSignOut = async () => { await sb.auth.signOut(); location.reload(); };
+  window.phSession = () => session;
 
   window.claude = { use: async n => { await signedIn; return n === 'db' ? db : n === 'user' ? user : n === 'downloads' ? downloads : null; } };
 })();

@@ -41,7 +41,7 @@ with sync_playwright() as p:
     pg.fill('#ph-auth [name=email]', 'owner@precioushoney.co.tz'); pg.fill('#ph-auth [name=pw]', 'wrong-pass'); pg.click('#ph-auth button'); pg.wait_for_timeout(300)
     ok('wrong password message', 'si sahihi' in pg.inner_text('#ph-auth'))
     pg.fill('#ph-auth [name=pw]', 'correct-horse'); pg.click('#ph-auth button'); pg.wait_for_timeout(1500)
-    ok('signed in, app loads', not pg.is_visible('#ph-auth') and pg.is_visible('#ph-out'))
+    ok('signed in, app loads', not pg.is_visible('#ph-auth') and pg.is_visible('#ph-user'))
     ok('status connected', 'Imeunganishwa' in pg.inner_text('#statT'))
     n = pg.evaluate("window.__phCaches.ledger.map.size"); ok(f'all 2,500 ledger rows paged in (got {n})', n == 2500)
     ok('admin detected (Hesabu tab visible)', pg.is_visible('#tabs [data-v="fin"]'))
@@ -80,6 +80,6 @@ with sync_playwright() as p:
     ok('CSV downloads as a file', d.value.suggested_filename.endswith('.csv'))
     pg.screenshot(path=str(R / 'test/site.png'))
     # 8. reload keeps data (persisted rows), sign out returns to login
-    pg.click('#ph-out'); pg.wait_for_timeout(1200)
+    pg.click('#ph-user > button'); pg.click('#ph-menu [data-a="out"]'); pg.wait_for_timeout(1200)
 print('JS errors:', errors)
 print('ALL PASS' if all(res.values()) and not errors else 'SOME FAILED')
