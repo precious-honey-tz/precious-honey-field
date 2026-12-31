@@ -149,3 +149,8 @@ tbody tr:hover{background:rgba(118,118,128,.05)}
   .tools select{flex:0 0 auto}
 }
 @media (max-width:899px){.list>.frow>.row.ph-has-av>.ph-av{align-self:start;margin-top:2px}.tools{flex-wrap:nowrap}.tools input[type=search]{flex:1 1 auto;min-width:0}.tools select{max-width:42%}}
+/* the floating add button hides while a form or sheet is open */
+body.lock #f-new,body.lock #cu-new,body.lock #dc-new{display:none!important}
+.form .ff-ph label.btn{display:inline-flex;flex-direction:row;align-items:center;width:auto;gap:8px;padding:0 16px;min-height:42px}
+.ff-ph label.btn svg{width:18px;height:18px;flex:none}
+.ff-ph>div>b{display:block}

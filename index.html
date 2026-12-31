@@ -727,6 +727,21 @@ function holdBanner(id){const c=cols.find(x=>x.id===id),host=$('#sh-b');if(!c||!
 
 function cardPickerW(box,getId,setId,after){return CARDS?cardPicker(box,getId,setId,after,picker):picker(box,getId,setId,after)}
 
+/* photo at registration: taken in the farmer form, saved with the farmer, used on the ID card */
+const regPhoto={img:null};
+function regPhotoHTML(f){regPhoto.img=null;if(f&&f.id)getPhoto(f.id).then(img=>{const p=document.getElementById('ff-ph-pv');if(p&&img&&!regPhoto.img)p.innerHTML=`<img src="${img}" alt="">`});
+  return `<div class="ff-ph"><div class="ff-ph-pv" id="ff-ph-pv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></div>
+  <div><b>${L2('Picha ya mfugaji','Farmer photo')}${f&&f.id?'':' *'}</b><small>${L2('Itatumika kwenye kitambulisho chake. Piga uso wazi, mwanga mzuri, bila kofia wala miwani ya jua.','Used on the ID card. Face clearly visible, good light, no hat or sunglasses.')}</small>
+  <label class="btn sm pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg><span id="ff-ph-l">${L2('Piga picha','Take photo')}</span><input type="file" id="ff-ph-in" accept="image/*" capture="environment" hidden></label></div></div>`}
+document.addEventListener('change',async e=>{if(!e.target||e.target.id!=='ff-ph-in')return;const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{regPhoto.img=await shrinkPhoto(file)}catch(err){toast(L2('Picha haikusomeka.','Could not read the photo.'));return}
+  const p=document.getElementById('ff-ph-pv');if(p)p.innerHTML=`<img src="${regPhoto.img}" alt="">`;const l=document.getElementById('ff-ph-l');if(l)l.textContent=L2('Piga upya','Retake')});
+async function regPhotoSave(id){if(!CARDS||!regPhoto.img)return;const img=regPhoto.img;regPhoto.img=null;
+  if(await W(()=>db.doc('fphotos/'+id).set({img,at:Date.now(),by:me||''})))photoCache[id]=img}
+{const st=document.createElement('style');st.textContent=`.ff-ph{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;padding:14px;border-radius:16px;background:var(--chip)}
+.ff-ph-pv{width:92px;height:92px;border-radius:50%;overflow:hidden;background:#e9e6dc;display:grid;place-items:center;color:#9aa29c;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ff-ph-pv svg{width:52px;height:52px}.ff-ph-pv img{width:100%;height:100%;object-fit:cover}.ff-ph small{display:block;color:var(--mut);font-weight:400;margin:2px 0 8px;font-size:13px}`;document.head.appendChild(st)}
+
 const t=k=>L[lang][k]??L.en[k]??k;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -874,7 +889,7 @@ function renderFarmers(){const q=$('#f-q').value.trim().toLowerCase(),z=$('#f-zo
   $('#f-more').hidden=m.length<=fLimit}
 
 function farmerForm(f){f=f||{};const isNew=!f.id,ht=f.hiveTypes||(f.topbar?{ttbh:f.topbar}:{});
-  sheet(isNew?t('regFarmer').replace('+ ',''):t('editFarmer'),`<form class="form" id="ff">
+  sheet(isNew?t('regFarmer').replace('+ ',''):t('editFarmer'),`<form class="form" id="ff">${CARDS?regPhotoHTML(f):''}
   <label>${t('fullName')} *<input name="name" required autocomplete="off" value="${esc(f.name)}"></label>
   <label>${t('phone')} *<input name="phone" required inputmode="tel" placeholder="07XX XXX XXX" value="${esc(f.phone?'0'+f.phone.slice(3):'')}"></label>
   <div class="two"><label>${t('gender')}<select name="gender">${opt('','—',f.gender)}${opt('F',t('female'),f.gender)}${opt('M',t('male'),f.gender)}</select></label><label class="chk"><input type="checkbox" name="youth"${f.youth?' checked':''}> ${t('youth')}</label></div>
@@ -893,8 +908,9 @@ function farmerForm(f){f=f||{};const isNew=!f.id,ht=f.hiveTypes||(f.topbar?{ttbh
       const hv={};HIVES.forEach(([k])=>{const v=Math.max(0,parseInt(E['h_'+k].value)||0);if(v)hv[k]=v});const T=sum(Object.values(hv),x=>x),cz=Math.max(0,parseInt(E.colonized.value)||0);if(cz>T)return bad(t('colMore'));
       const d={name:E.name.value.trim(),phone,gender:E.gender.value,youth:E.youth.checked,region:E.region.value.trim(),district:E.district.value.trim(),zone:E.zone.value,village:E.village.value.trim(),hiveTypes:hv,hives:T,colonized:cz,topbar:hv.ttbh||0,updatedAt:Date.now()};
       const id=f.id||nid('f');const full={...d,hiveGps:[],trainings:[],loans:[],org:{status:'none'},createdAt:Date.now()};
+      if(CARDS){if(isNew&&!regPhoto.img)return bad(L2('Piga picha ya mfugaji kwanza: itatumika kwenye kitambulisho chake.','Take the farmer photo first: it goes on the ID card.'));if(regPhoto.img){d.hasPhoto=true;full.hasPhoto=true}}
       const ok=await W(()=>isNew?db.collection('farmers').doc(id).set(full):db.doc('farmers/'+id).update(d));
-      if(ok){localF(id,isNew?full:d);toast(t('saved'));farmerSheet(id)}})})}
+      if(ok){await regPhotoSave(id);localF(id,isNew?full:d);toast(t('saved'));farmerSheet(id)}})})}
 
 function farmerSheet(id){const f=byId(id);if(!f){closeSheet();return}
   const cs=cols.filter(c=>c.farmerId===id).sort((a,b)=>b.createdAt-a.createdAt);const G=f.hiveGps||[],T=f.trainings||[],O=f.org||{},LN=f.loans||[];
