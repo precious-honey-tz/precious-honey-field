@@ -111,3 +111,6 @@ table th{color:var(--mut);font-weight:600;font-size:12.5px;text-transform:upperc
 #ph-users .pwrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 /* the Claude-era sharing note does not apply on this site */
 #u-card [data-t=accessS]{display:none}
+#ph-net{height:34px;padding:0 12px;border-radius:99px;border:0;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+#ph-net.off{background:#FFF1D6;color:#8A5A00}#ph-net.push{background:#E7F0EA;color:#1F412F}#ph-net.bad{background:#FDECEA;color:#B23A1E}
+#ph-sync-pnl p{margin:0;font-size:14px}

@@ -211,3 +211,76 @@
   if (setup) new MutationObserver(() => { if (setup.classList.contains('on') && !usersCard) renderUsers(); }).observe(setup, { attributes: true, attributeFilter: ['class'] });
   if (setup && setup.classList.contains('on')) setTimeout(renderUsers, 800);
 })();
+
+/* ---------- offline: status badge, sync panel, install as an app ---------- */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const en = () => { const b = $('#lang'); return b && /sw/i.test(b.textContent.trim()); };
+  const L = (sw, e) => en() ? e : sw;
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+  const header = $('header.top'); if (!header) return;
+  const badge = document.createElement('button'); badge.type = 'button'; badge.id = 'ph-net'; badge.hidden = true;
+  header.insertBefore(badge, $('#ph-user') || header.lastChild);
+  let st = { pending: 0, failed: 0, online: navigator.onLine, pushing: false, last: 0 };
+  function paint() {
+    const p = st.pending, f = st.failed;
+    badge.className = !st.online ? 'off' : f ? 'bad' : st.pushing ? 'push' : p ? 'off' : '';
+    badge.hidden = st.online && !p && !f && !st.pushing;
+    badge.textContent = !st.online ? (L('Offline', 'Offline') + (p ? ` · ${p}` : '')) : st.pushing ? L(`Inatuma ${p}…`, `Sending ${p}…`) : f ? L(`Imeshindwa ${f}`, `${f} failed`) : p ? L(`Haijatumwa ${p}`, `${p} not sent`) : '';
+    const pnl = $('#ph-sync-pnl'); if (pnl) fillPanel(pnl);
+  }
+  window.addEventListener('ph-sync', e => { st = { ...st, ...e.detail, failed: e.detail.failed }; paint(); });
+  window.addEventListener('online', () => { st.online = true; paint(); }); window.addEventListener('offline', () => { st.online = false; paint(); });
+  function fillPanel(box) {
+    const S = window.phSync ? window.phSync.state() : { pending: 0, failed: [], online: navigator.onLine };
+    const farmers = window.__phCaches && window.__phCaches.farmers && window.__phCaches.farmers.map ? [...window.__phCaches.farmers.map.entries()] : [];
+    const zones = [...new Set(farmers.map(([, f]) => f.zone).filter(Boolean))].sort();
+    box.innerHTML = `<h3>${L('Kazi bila mtandao', 'Working offline')}</h3>
+      <p class="ph-msg ${S.online ? 'good' : 'bad'}">${S.online ? L('Mtandao upo.', 'Online.') : L('Hakuna mtandao. Kazi za field zinahifadhiwa kwenye simu na zitatumwa mtandao ukirudi.', 'No network. Field work is saved on the phone and sent when the network returns.')}</p>
+      <p>${L('Zinasubiri kutumwa', 'Waiting to send')}: <b>${S.pending}</b>${S.last ? ` · ${L('mara ya mwisho', 'last sent')} ${esc(new Date(S.last).toLocaleString())}` : ''}</p>
+      <div class="ph-row" style="justify-content:flex-start"><button type="button" class="btn pri" data-a="push"${S.online && S.pending ? '' : ' disabled'}>${L('Tuma sasa', 'Send now')}</button></div>
+      ${S.failed.length ? `<p class="ph-msg bad">${L('Hizi hazikukubaliwa na mfumo (mfano ruhusa). Mwambie admin:', 'These were refused (for example permission). Tell the admin:')}</p><ul style="margin:0;padding-left:18px;font-size:13px">${S.failed.slice(0, 20).map(x => `<li>${esc(x.c || 'scan')} · ${esc(x.id || '')} · ${esc(x.err)}</li>`).join('')}</ul><button type="button" class="btn" data-a="clear">${L('Ondoa orodha', 'Clear list')}</button>` : ''}
+      <h3 style="margin-top:6px">${L('Andaa kabla ya kwenda field', 'Prepare before going to the field')}</h3>
+      <p class="note">${L('Fungua app ukiwa na mtandao ili orodha ya wafugaji ishuke kwenye simu. Kisha pakua picha za wafugaji wa kanda unayokwenda, ili kitambulisho kithibitishwe bila mtandao.', 'Open the app online so the farmer list downloads. Then download the photos for the zone you are visiting so ID cards can be checked offline.')}</p>
+      <div class="ph-row" style="justify-content:flex-start"><select class="inp" id="ph-zone" style="max-width:220px">${zones.map(z => `<option>${esc(z)}</option>`).join('')}</select><button type="button" class="btn" data-a="photos"${S.online && zones.length ? '' : ' disabled'}>${L('Pakua picha', 'Download photos')}</button></div>
+      <p class="ph-msg" id="ph-ph-msg"></p>
+      ${installEvt ? `<button type="button" class="btn pri" data-a="install">${L('Weka app kwenye simu', 'Install the app')}</button>` : `<p class="note">${L('Kuweka app kwenye simu: Android Chrome → menyu ⋮ → "Add to Home screen". iPhone Safari → Share → "Add to Home Screen".', 'To install: Android Chrome → ⋮ → "Add to Home screen". iPhone Safari → Share → "Add to Home Screen".')}</p>`}
+      <div class="ph-row"><button type="button" class="btn" data-x>${L('Funga', 'Close')}</button></div>`;
+    box.onclick = async e => {
+      const a = e.target.closest('[data-a],[data-x]'); if (!a) return;
+      if (a.hasAttribute('data-x')) { box.closest('.ph-dlg').remove(); return; }
+      if (a.dataset.a === 'push') window.phSync.push();
+      if (a.dataset.a === 'clear') window.phSync.clearFailed();
+      if (a.dataset.a === 'install' && installEvt) { installEvt.prompt(); installEvt = null; fillPanel(box); }
+      if (a.dataset.a === 'photos') {
+        const z = $('#ph-zone', box).value, ids = farmers.filter(([, f]) => f.zone === z && f.hasPhoto).map(([id]) => id), m = $('#ph-ph-msg', box);
+        m.className = 'ph-msg'; m.textContent = L('Inapakua…', 'Downloading…');
+        try { const n = await window.phPrefetchPhotos(ids); m.className = 'ph-msg good'; m.textContent = L(`Picha ${n} za ${z} zimehifadhiwa kwenye simu.`, `${n} photos for ${z} saved on the phone.`); }
+        catch (x) { m.className = 'ph-msg bad'; m.textContent = x.message; }
+      }
+    };
+  }
+  function openPanel() {
+    const d = document.createElement('div'); d.className = 'ph-dlg';
+    d.innerHTML = '<form id="ph-sync-pnl" onsubmit="return false"></form>'; document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target === d) d.remove(); });
+    fillPanel($('#ph-sync-pnl', d));
+  }
+  badge.addEventListener('click', openPanel);
+  window.phOpenSync = openPanel;
+  // menu entry and a warning before signing out with unsent work
+  const menu = $('#ph-menu');
+  if (menu) new MutationObserver(() => {
+    if (menu.querySelector('[data-a="sync"]')) return;
+    const out = menu.querySelector('[data-a="out"]'); if (!out) return;
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.a = 'sync'; b.textContent = L('Kazi bila mtandao', 'Working offline');
+    b.addEventListener('click', ev => { ev.stopPropagation(); menu.classList.remove('open'); openPanel(); });
+    menu.insertBefore(b, out);
+  }).observe(menu, { childList: true });
+  const so = window.phSignOut;
+  window.phSignOut = async () => { const S = window.phSync && window.phSync.state(); if (S && S.pending && !confirm(L(`Kuna kazi ${S.pending} ambazo hazijatumwa. Ukitoka sasa zitabaki kwenye simu hii mpaka uingie tena. Endelea?`, `${S.pending} items are not sent yet. They stay on this phone until you sign in again. Continue?`))) return; so(); };
+  paint();
+})();

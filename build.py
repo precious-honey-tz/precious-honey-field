@@ -12,5 +12,7 @@ s = re.sub(r'<meta name="claude:[^"]+" content="[^"]*">\n?', '', s)
 i = s.rfind('</body>')
 # the app keeps <style> blocks inside <body>; load ours after them so it wins ties
 s = s[:i] + '<link rel="stylesheet" href="/ui.css">\n<link rel="stylesheet" href="/ui2.css">\n<script src="/ui.js"></script>\n<script src="/ui2.js"></script>\n' + s[i:]
+# installable app: manifest, icons and theme colour in the page head
+s = s.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest">\n<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">\n<meta name="theme-color" content="#1F412F">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="PH Field">\n</head>', 1)
 open('index.html', 'w', encoding='utf-8').write(s)
 print('index.html', len(s))

@@ -5,16 +5,18 @@
   const listeners = [];
   const fire = (eventType, nw, old) => setTimeout(() => listeners.forEach(cb => cb({ eventType, new: nw || {}, old: old || {} })), 5);
   window.__sbWrites = 0;
+  const NET = () => navigator.onLine ? null : { message: 'TypeError: Failed to fetch' };
   function q(table) {
     const st = { table, f: [], ord: null, rng: null, ins: null, lim: null };
     const run = async () => {
+      if (NET()) return { data: null, error: NET() };
       if (table === 'farmer_cards') { const C = window.__cards || {}; const ids = (st.f.find(x => x[2] === 'in') || [, Object.keys(C)])[1]; return { data: ids.filter(i => C[i]).map(i => ({ farmer_id: i, ...C[i] })), error: null }; }
       if (table === 'members') {
         let d = members.filter(m => st.f.every(([k, v, op]) => op === 'in' ? v.includes(m[k]) : op === 'or' ? (m.name + m.email).toLowerCase().includes(v) : m[k] === v));
         if (st.single) return { data: d[0] || null, error: null };
         return { data: d.slice(0, st.lim || 999), error: null };
       }
-      let d = [...rows.values()].filter(r => st.f.every(([k, v]) => r[k] === v));
+      let d = [...rows.values()].filter(r => st.f.every(([k, v, op]) => op === 'in' ? v.includes(r[k]) : r[k] === v));
       if (st.ord) d.sort((a, b) => (a[st.ord] > b[st.ord] ? 1 : -1));
       if (st.rng) d = d.slice(st.rng[0], st.rng[1] + 1);
       if (st.del) { d.forEach(r => { rows.delete(r.collection + '/' + r.id); fire('DELETE', null, r); }); window.__sbWrites++; return { data: null, error: null }; }
@@ -28,7 +30,7 @@
       order(k) { st.ord = k; return api; }, range(a, b) { st.rng = [a, b]; return api; }, limit(n) { st.lim = n; return api; },
       maybeSingle() { st.single = true; return run(); },
       delete() { st.del = true; return api; },
-      async upsert(r) { if (window.__denyWrite && window.__denyWrite(r)) return { error: { message: 'new row violates row-level security policy', code: '42501' } };
+      async upsert(r) { if (NET()) return { error: NET() }; if (window.__denyWrite && window.__denyWrite(r)) return { error: { message: 'new row violates row-level security policy', code: '42501' } };
         const k = r.collection + '/' + r.id, ex = rows.has(k); rows.set(k, JSON.parse(JSON.stringify(r))); window.__sbWrites++; fire(ex ? 'UPDATE' : 'INSERT', r); return { error: null }; },
       then(res, rej) { return run().then(res, rej); }
     };
@@ -39,6 +41,9 @@
   window.supabase = { createClient: () => ({
     from: q,
     async rpc(fn, a) {
+      if (NET()) return { data: null, error: NET() };
+      if (fn === 'card_hashes') { const C = window.__cards || {}; const out = []; for (const [k, v] of Object.entries(C)) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v.card_no)); out.push({ farmer_id: k, version: v.version, h: [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') }); } return { data: out, error: null }; }
+      if (fn === 'log_offline_scan') { (window.__offScans = window.__offScans || []).push(a); return { data: null, error: null }; }
       const C = window.__cards = window.__cards || {};
       if (fn === 'issue_card') { const n = 'C' + Math.random().toString(36).slice(2, 13).toUpperCase(); const o = C[a.p_farmer_id]; C[a.p_farmer_id] = { card_no: n, version: o ? o.version + 1 : 1, issued_at: new Date().toISOString(), printed_at: null }; return { data: [{ card_no: n, version: C[a.p_farmer_id].version }], error: null }; }
       if (fn === 'verify_card') { const t = String(a.p_token).replace(/^PHC1:/i, '').toUpperCase(); (window.__scans = window.__scans || []).push(a); const e = Object.entries(C).find(([, v]) => v.card_no === t); return { data: e ? [{ farmer_id: e[0], version: e[1].version }] : [], error: null }; }

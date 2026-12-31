@@ -154,3 +154,4 @@ body.lock #f-new,body.lock #cu-new,body.lock #dc-new{display:none!important}
 .form .ff-ph label.btn{display:inline-flex;flex-direction:row;align-items:center;width:auto;gap:8px;padding:0 16px;min-height:42px}
 .ff-ph label.btn svg{width:18px;height:18px;flex:none}
 .ff-ph>div>b{display:block}
+body:has(.ph-dlg) #f-new,body:has(.ph-dlg) #cu-new,body:has(.ph-dlg) #dc-new{display:none!important}
