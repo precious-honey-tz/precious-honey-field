@@ -1,0 +1,151 @@
+/* Precious Honey Field: visual layer 2. Apple-style type and lists, tidy tile grids, soft gradients, gentle motion.
+   Loaded after ui.css. Only presentation: no data or behaviour changes. */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display","Sora","Inter",system-ui,sans-serif;
+  --r-lg:22px;--r-md:16px;--r-sm:12px;
+  --grad-forest:linear-gradient(140deg,#1F412F 0%,#2C5A41 55%,#3E7A57 100%);
+  --grad-honey:linear-gradient(140deg,#F7C34A 0%,#F1AD1D 45%,#E08E0B 100%);
+  --grad-ember:linear-gradient(140deg,#C8492A 0%,#E0703F 100%);
+  --sep:rgba(60,60,67,.14);--fill:rgba(118,118,128,.10);--fill2:rgba(118,118,128,.16);
+  --ease:cubic-bezier(.2,.8,.2,1)}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:var(--font);font-size:16px;line-height:1.45;letter-spacing:-.005em;
+  background:radial-gradient(1200px 600px at 100% -10%,rgba(241,173,29,.10),transparent 60%),
+             radial-gradient(900px 600px at -10% 110%,rgba(31,65,47,.08),transparent 60%),#F5F5F2;background-attachment:fixed}
+h1,h2,h3,.num,#ph-title{font-family:var(--font-d);letter-spacing:-.02em}
+h3{font-size:18px;font-weight:700}
+.vh h2{font-size:clamp(26px,3.2vw,34px);font-weight:800;color:#13261B}
+.vh p{font-size:15px}
+main>section.view.on{animation:phIn .32s var(--ease)}
+@keyframes phIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- top bar and sidebar: frosted glass ---------- */
+header.top{background:rgba(255,255,255,.72);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-bottom:1px solid var(--sep)}
+nav.tabs#tabs{background:rgba(255,255,255,.82);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-right:1px solid var(--sep)}
+#ph-brand{background:transparent}
+nav.tabs#tabs button,.ph-grp>.ph-gh{border-radius:12px;transition:background .15s var(--ease),color .15s}
+nav.tabs#tabs button[aria-current=page]{background:var(--grad-forest);color:#fff;box-shadow:0 6px 16px rgba(31,65,47,.22)}
+nav.tabs#tabs button[aria-current=page] svg{color:#F7C34A}
+nav.tabs#tabs button[aria-current=page]::before{display:none}
+.ph-gh .chev{transition:transform .25s var(--ease)}
+.ph-items{animation:phDrop .22s var(--ease)}
+@keyframes phDrop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ---------- tiles (KPIs): tidy columns set by ui2.js from how many tiles there are ---------- */
+.kpis{display:grid;gap:14px;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));margin-bottom:18px}
+.kpi{position:relative;overflow:hidden;border:0;border-radius:var(--r-lg);padding:18px 18px 16px;background:#fff;
+  box-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 20px rgba(22,32,26,.06);min-height:128px;display:flex;flex-direction:column;
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 2px 2px rgba(0,0,0,.03),0 14px 30px rgba(22,32,26,.10)}
+.kpi .l{font-size:13px;font-weight:600;color:#6B726D;text-transform:none;letter-spacing:0}
+.kpi .num{font-size:clamp(26px,2.6vw,34px);font-weight:800;margin:10px 0 4px;color:#13261B;letter-spacing:-.03em}
+.kpi .s{font-size:13px;color:#7A817C;margin-top:auto}
+.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(241,173,29,.14),transparent 70%);pointer-events:none}
+.kpi.hot{background:var(--grad-forest);color:#fff}
+.kpi.hot .num{color:#fff}.kpi.hot .l{color:#F7C34A}.kpi.hot .s{color:rgba(255,255,255,.78)}
+.kpi.hot::after{background:radial-gradient(circle,rgba(247,195,74,.35),transparent 70%)}
+.kpi.alert{border:0;box-shadow:inset 0 0 0 2px #E0703F,0 6px 20px rgba(200,73,42,.12)}
+.kpi.alert .num{color:#B23A1E}
+.kpis[data-n="1"]{--cols:1}.kpis[data-n="2"]{--cols:2}.kpis[data-n="3"]{--cols:3}.kpis[data-n="4"]{--cols:4}
+.kpis[data-c="3"]{--cols:3}.kpis[data-c="4"]{--cols:4}
+@media (max-width:1180px){.kpis[data-c="4"]{--cols:3}.kpis[data-n="4"]{--cols:2}}
+@media (max-width:899px){.kpis{--cols:2!important;gap:10px}.kpis[data-n="1"]{--cols:1!important}
+  .kpi{min-height:112px;padding:14px;border-radius:18px}.kpi .num{font-size:24px}}
+
+/* ---------- cards ---------- */
+.card{border:0;border-radius:var(--r-lg);background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 20px rgba(22,32,26,.06);padding:20px}
+.slip{border-radius:var(--r-lg);border-width:0;box-shadow:0 0 0 2px #1F412F,0 10px 30px rgba(31,65,47,.10)}
+.pay{background:var(--grad-forest);border-radius:18px}
+
+/* ---------- inset grouped lists, the iPhone Settings look ---------- */
+.list{gap:0;background:#fff;border-radius:var(--r-lg);overflow:hidden;box-shadow:0 1px 1px rgba(0,0,0,.03),0 6px 20px rgba(22,32,26,.06)}
+.list:empty,.list:has(>.empty:only-child){background:transparent;box-shadow:none}
+.list>.row,.list>.frow>.row{border:0;border-radius:0;background:transparent;padding:13px 16px;min-height:64px;align-items:center;
+  transition:background .12s}
+.list>.row:hover,.list>.frow>.row:hover,.list>.row:active,.list>.frow>.row:active{background:rgba(118,118,128,.07);border-color:transparent}
+.list>.row+.row,.list>.frow+.frow,.list>.row+.frow,.list>.frow+.row{box-shadow:inset 0 1px 0 var(--sep)}
+.list>.frow{gap:0;align-items:center;padding-right:10px}
+.list>.frow>.btn{height:34px;min-height:34px;border-radius:99px;background:var(--fill);border:0;font-size:13.5px;padding:0 14px}
+.list .row b{font-size:16.5px;font-weight:600;color:#13261B}
+.list .row small{font-size:13.5px;color:#7A817C}
+.list .row .r b{font-variant-numeric:tabular-nums;font-weight:700}
+.row .tags{margin-top:6px}
+.tag{background:var(--fill);color:#3C4540;font-weight:600;font-size:12px;padding:3px 9px}
+.ph-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 16px var(--font-d);flex:none;
+  box-shadow:inset 0 -2px 6px rgba(0,0,0,.12)}
+.row.ph-has-av{grid-template-columns:44px minmax(0,1fr) auto!important;column-gap:14px}
+.row.ph-chev::after{content:"";width:8px;height:8px;border-right:2px solid #C4C7C5;border-top:2px solid #C4C7C5;transform:rotate(45deg);margin-left:4px;align-self:center;grid-column:-1}
+.row.ph-chev{grid-template-columns:minmax(0,1fr) auto 14px}
+.row.ph-chev.ph-has-av{grid-template-columns:44px minmax(0,1fr) auto 14px!important}
+.empty{color:#8A908C;font-size:15px;padding:36px 16px}
+
+/* ---------- controls ---------- */
+.btn{border-radius:var(--r-sm);font-weight:600;letter-spacing:-.01em;border:0;background:var(--fill);color:#13261B;min-height:44px;transition:transform .12s var(--ease),background .15s,box-shadow .15s}
+.btn:hover{background:var(--fill2)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--grad-forest);color:#fff;box-shadow:0 6px 16px rgba(31,65,47,.22)}
+.btn.pri:hover{filter:brightness(1.06);background:var(--grad-forest)}
+.btn.grn{background:var(--grad-forest);color:#fff}
+.btn.del{background:rgba(200,73,42,.10);color:#B23A1E}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--fill);padding:3px;border-radius:12px}
+.seg button{border:0;background:transparent;min-height:38px;border-radius:9px;font-weight:600;color:#3C4540;transition:background .18s var(--ease),box-shadow .18s}
+.seg button[aria-pressed=true]{background:#fff;color:#13261B;box-shadow:0 1px 3px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
+.inp,.tools input,.tools select,.form input,.form select,.form textarea,.ph-dlg .inp{background:var(--fill);border:1px solid transparent;border-radius:12px;min-height:46px;font-size:16px;transition:background .15s,box-shadow .15s,border-color .15s}
+.inp:focus,.tools input:focus,.tools select:focus,.form input:focus,.form select:focus,.form textarea:focus{background:#fff;border-color:var(--amb);box-shadow:0 0 0 4px rgba(241,173,29,.22)}
+.tools{gap:10px}
+.tools input[type=search]{flex:1 1 280px;padding-left:40px;
+  background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A908C' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px 50%/18px}
+.tools input[type=search]:focus{background-color:#fff}
+.form label,.lbl{font-size:13.5px;color:#4A524D}
+.pill{border-radius:99px;font-size:12px;padding:3px 9px}
+.p-paid,.p-A{background:var(--grad-forest);color:#fff}
+.p-B{background:var(--grad-honey);color:#2B1A00}
+
+/* ---------- bottom sheets (forms) ---------- */
+.sheet{background:rgba(10,20,14,.40);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:phFade .2s ease both}
+.sh{border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);animation:phUp .34s var(--ease) both}
+.sh::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:#D5D6D3;margin:-6px auto 12px}
+@media(min-width:760px){.sh{border-radius:24px;animation:phPop .26s var(--ease) both}.sh::before{display:none}}
+.x{border:0;background:var(--fill);width:36px;height:36px;font-size:17px}
+@keyframes phFade{from{opacity:0}to{opacity:1}}
+@keyframes phUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes phPop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- tables ---------- */
+table{font-variant-numeric:tabular-nums}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:rgba(118,118,128,.05)}
+
+/* ---------- phone ---------- */
+@media (max-width:899px){
+  body{font-size:16px}
+  .vh{margin-bottom:14px}.vh h2{font-size:30px}
+  .card{padding:16px;border-radius:20px}
+  .list{border-radius:18px}
+  main{padding:14px 12px 90px}
+  #f-new,#cu-new,#dc-new{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:25;min-height:54px;padding:0 22px;border-radius:99px;
+    box-shadow:0 10px 26px rgba(31,65,47,.35)}
+}
+@media (prefers-reduced-motion:reduce){main>section.view.on,.sh,.sheet,.ph-items{animation:none!important}.kpi:hover{transform:none}}
+
+/* rows that carry their own edit button do not need a chevron */
+.list>.frow>.row.ph-chev::after{display:none}
+.list>.frow>.row.ph-chev{grid-template-columns:minmax(0,1fr) auto}
+.list>.frow>.row.ph-chev.ph-has-av{grid-template-columns:44px minmax(0,1fr) auto!important}
+
+@media (max-width:899px){
+  /* phone: name gets the full width; kilos drop under the details; edit becomes a small pill in the corner */
+  .list>.frow{position:relative;display:block;padding-right:0}
+  .list>.frow>.row{padding:14px 16px}
+  .list>.frow>.row.ph-has-av{grid-template-columns:40px minmax(0,1fr)!important;column-gap:12px;padding-right:86px}
+  .list>.frow>.row .r{grid-column:2;text-align:left;margin-top:4px}
+  .list>.frow>.row .r b{font-size:14px;color:#1F412F}
+  .list>.frow>.btn{position:absolute;right:12px;top:14px;height:30px;min-height:30px;padding:0 12px;font-size:13px}
+  .ph-av{width:40px;height:40px;font-size:15px}
+  .list .row b{font-size:16px}
+  .list .row small{font-size:13px}
+  .row .tags{gap:4px}.tag{font-size:11.5px;padding:2px 8px}
+  .tools select{flex:0 0 auto}
+}
+@media (max-width:899px){.list>.frow>.row.ph-has-av>.ph-av{align-self:start;margin-top:2px}.tools{flex-wrap:nowrap}.tools input[type=search]{flex:1 1 auto;min-width:0}.tools select{max-width:42%}}
