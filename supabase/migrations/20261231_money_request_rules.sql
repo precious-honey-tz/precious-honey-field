@@ -1,0 +1,11 @@
+-- Money requests (collection 'mreq'), enforced in the database (applied 2026-12-31):
+--  * store_read policy: a requester reads only own requests (data->>'by' = auth.uid()); admins and the accountant read all.
+--  * private.can_access: the accountant may read/write ledger, expenses, sales and finclose.
+--  * trigger store_guard_mreq (private.guard_mreq):
+--      insert: only as yourself, status 'requested', amount > 0;
+--      update: amount, purpose, category, requester and time never change after sending;
+--              approvers (admin, accountant) move the status; nobody accepts or completes their own request;
+--              completed/declined requests change only by an admin;
+--              the requester may only add one 'reply' when asked for detail (status 'info');
+--      delete: admin only.
+-- Full text as applied is kept in the Supabase migration history.
