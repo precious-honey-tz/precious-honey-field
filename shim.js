@@ -54,6 +54,7 @@
         if (up) {
           const { data, error } = await sb.auth.signUp({ email: E.email.value.trim(), password: E.pw.value, options: { data: { name: E.name.value.trim() }, emailRedirectTo: location.origin + location.pathname } });
           if (error) throw error;
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { say('Akaunti ya barua pepe hii tayari ipo. Bonyeza "Nina akaunti" uingie, au "Nimesahau nenosiri".', true); return; }
           if (!data.session) { say('Tumekutumia barua pepe. Bofya kiungo kilichomo, kisha ingia.'); return; }
         } else {
           const { error } = await sb.auth.signInWithPassword({ email: E.email.value.trim(), password: E.pw.value });
